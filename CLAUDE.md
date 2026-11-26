@@ -156,7 +156,7 @@ Precios: ParkLink no tiene precios definidos. Usa valores de ejemplo claramente 
 
 No dupliques pantallas ni datos entre las dos: comparten todo `src/app/` y `src/data/`.
 
-`npm run qr <enlace>` (`scripts/qr.mjs`, paquete `qrcode`) genera el QR real en `qr/`, sin servicios externos. Los pasos para publicar y armar la lámina están en `PUBLICAR.md`.
+Publicado en GitHub Pages: el sitio en https://gianmaperez.github.io/parklink/ y la app en https://gianmaperez.github.io/parklink/app.html (repositorio `gianmaperez/parklink`, código en `main`, sitio compilado en la rama `gh-pages`). Para actualizar: `npm run build` y `npm run publicar`. El enlace no cambia, así que el QR de la presentación sigue sirviendo. `npm run qr <enlace>` (`scripts/qr.mjs`, paquete `qrcode`) genera el QR real en `qr/`, sin servicios externos. Todo el detalle está en `PUBLICAR.md`.
 
 **Celular (nov 2026).** `index.html` lleva `viewport-fit=cover`, `theme-color`, metadatos de "agregar a pantalla de inicio" y `public/manifest.webmanifest`. Las clases `safe-top`, `safe-bottom` y `safe-x` de `src/index.css` aplican `env(safe-area-inset-*)`: la franja "Simulación. Datos de ejemplo" usa `safe-top` y las pantallas sin pestañas (kiosco y navegación) usan `safe-bottom`. Los campos de formulario van a 16 px como mínimo, porque por debajo de eso iOS Safari acerca la pantalla al enfocarlos. El cuerpo desactiva el rebote del scroll y el resaltado al tocar. Para probar: `npm run dev` y el navegador a 375x812 y a 320x568.
 - Estructura sugerida:

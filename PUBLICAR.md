@@ -1,72 +1,76 @@
-# Publicar ParkLink y armar el QR para la presentación
+# Publicar ParkLink y el QR de la presentación
 
-El proyecto genera **dos páginas** desde el mismo código:
+## Enlaces en vivo
 
 | Página | Para qué | Enlace |
 | --- | --- | --- |
-| `index.html` | El sitio: presentación de la empresa y landing en `#/sitio`. Es lo que muestras tú desde tu computadora. | `.../index.html` o solo `.../` |
-| `app.html` | **Solo la app**, sin nada de la web. A pantalla completa en el celular. Es la que va en el QR. | `.../app.html` |
+| Sitio | Presentación de la empresa y landing en `#/sitio`. Es lo que muestras tú desde tu computadora. | https://gianmaperez.github.io/parklink/ |
+| **App** | **Solo la app**, a pantalla completa en el celular. Es la del QR para el jurado. | https://gianmaperez.github.io/parklink/app.html |
 
-Las dos salen de `npm run build` y comparten el mismo código de pantallas, mapa y datos:
+Repositorio: https://github.com/gianmaperez/parklink
+El código vive en la rama `main`; la rama `gh-pages` solo guarda el sitio compilado.
+
+Las dos páginas salen del mismo código y comparten pantallas, mapa y datos:
 si cambias un precio, cambia en las dos.
 
----
-
-## 1. Generar los archivos
+## Actualizar lo publicado
 
 ```
 npm run build
+npm run publicar
 ```
 
-Deja todo listo en la carpeta `dist`. Esa carpeta es lo único que se publica.
+El enlace no cambia, así que **el QR de la presentación sigue sirviendo**.
+GitHub tarda entre uno y dos minutos en servir la versión nueva.
 
-## 2. Subirlo a internet
-
-El jurado va a entrar desde sus propios celulares, con sus datos móviles. Por eso no
-sirve el Wi-Fi de tu casa ni `abrir-celular.bat`: hace falta un enlace público.
-
-**Opción recomendada: Netlify Drop.** Es arrastrar una carpeta, sin instalar nada.
-
-1. Entra a `app.netlify.com/drop`.
-2. Arrastra la carpeta `dist` completa a la página.
-3. Te da un enlace del tipo `https://algo-algo-123456.netlify.app`.
-4. Crea la cuenta gratis cuando te lo pida (puedes entrar con tu correo o con GitHub).
-   Sin cuenta el enlace es temporal y se cae en unas horas; con cuenta queda fijo.
-5. En *Site configuration → Change site name* puedes dejarlo como `parklink-sdq`,
-   para que el enlace sea `https://parklink-sdq.netlify.app` y quepa bien en la lámina.
-
-Si prefieres GitHub Pages o Vercel también funcionan: el build usa rutas relativas,
-así que sirve igual en la raíz de un dominio o dentro de una subcarpeta.
-
-**Cada vez que cambies algo:** `npm run build` otra vez y vuelve a arrastrar `dist`.
-El enlace se mantiene, así que el QR de la presentación sigue sirviendo.
-
-## 3. Generar el QR
-
-Con el enlace ya publicado, apuntando a **`/app.html`**:
+Si además cambiaste código, súbelo a `main`:
 
 ```
-npm run qr https://parklink-sdq.netlify.app/app.html
+git add -A
+git commit -m "lo que cambiaste"
+git push
 ```
 
-Deja dos archivos en la carpeta `qr/`:
+## El QR
 
-- `ParkLink_app_QR.png` (1400 px) para pegar en la presentación.
-- `ParkLink_app_QR.svg` si lo quieres a cualquier tamaño sin que se vea pixelado.
+Ya está generado en `qr/ParkLink_app_QR.png` (1400 px) y `qr/ParkLink_app_QR.svg`,
+apuntando a la página de la app. Se genera en tu computadora, sin servicios externos.
 
-El QR se genera en tu computadora, no pasa por ningún servicio externo.
+Para rehacerlo o apuntarlo a otro enlace:
 
-## 4. Antes de presentar
+```
+npm run qr https://gianmaperez.github.io/parklink/app.html
+```
 
-- **Escanéalo tú primero con datos móviles**, con el Wi-Fi del celular apagado.
+### Antes de presentar
+
+- **Escanéalo tú con datos móviles**, con el Wi-Fi del celular apagado.
   Es la única forma de saber que el jurado podrá entrar.
-- En la lámina, pon el enlace escrito debajo del QR. Si a alguien le falla la cámara,
-  lo escribe a mano.
+- Pon el enlace escrito debajo del QR en la lámina, por si a alguien le falla la cámara.
 - Que el QR ocupe al menos 5 cm en la lámina proyectada, con margen blanco alrededor.
-- Avísales que es un mockup: la app dice "Simulación. Datos de ejemplo" en una franja fija.
+- Avísales que es un mockup: la app lo dice en una franja fija arriba.
 
-## 5. Probarlo en tu celular sin publicar
+## Qué NO está en el repositorio
 
-Para pruebas rápidas en tu propia red sigue sirviendo `abrir-celular.bat`:
-abre la dirección "Network" que aparece en la ventana, agregándole `/app.html`.
-Las dos computadoras tienen que estar en la misma Wi-Fi y sin VPN.
+El repositorio es público, así que dejé fuera a propósito (ver `.gitignore`):
+
+- La presentación de la profesora (`Presentación_S10.pdf`): no es nuestra para publicarla.
+- Las entregas del curso en PDF y Excel, incluido el análisis financiero.
+- Las capturas de `contexto-diseno/` y la imagen de WhatsApp.
+
+Si en algún momento quieres que el código deje de ser público, el repositorio se puede
+poner en privado, pero entonces GitHub Pages deja de servir el enlace en el plan gratis.
+
+## Probar en tu celular sin publicar
+
+`abrir-celular.bat` levanta el servidor local. Abre en el teléfono la dirección
+"Network" que aparece en la ventana, agregándole `/app.html`. Las dos cosas tienen
+que estar en la misma Wi-Fi y sin VPN.
+
+## Nota sobre Netlify
+
+El proyecto también está en https://parklinkrd.netlify.app (`npm run build` y
+`netlify deploy --prod --dir=dist`). Lo dejamos de lado para el QR porque en el plan
+gratis Netlify inyecta un distintivo fijo "Powered by Netlify" en la esquina inferior
+derecha que tapa la pestaña Membresía. La hoja de estilos ya reserva ese espacio si el
+distintivo aparece, pero en GitHub Pages no existe y la app se ve como fue diseñada.
