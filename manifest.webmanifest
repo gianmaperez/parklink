@@ -1,0 +1,21 @@
+{
+  "name": "ParkLink",
+  "short_name": "ParkLink",
+  "description": "Mockup academico de ParkLink: torres de parqueo automatizadas en Santo Domingo. Datos de ejemplo.",
+  "lang": "es-DO",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f7",
+  "theme_color": "#0a0f14",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}
