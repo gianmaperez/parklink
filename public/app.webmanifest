@@ -1,0 +1,21 @@
+{
+  "name": "ParkLink",
+  "short_name": "ParkLink",
+  "description": "Mockup academico de la app de ParkLink: espacios libres, reserva y entrada sin entregar la llave. Datos de ejemplo.",
+  "lang": "es-DO",
+  "dir": "ltr",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f7",
+  "theme_color": "#0a0f14",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

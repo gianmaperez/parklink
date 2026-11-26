@@ -1,0 +1,23 @@
+node_modules
+dist
+*.local
+tsconfig.tsbuildinfo
+
+# Datos del mapa que se regeneran con scripts/map (pesan 38 MB)
+scripts/map/tiles/
+scripts/map/named.json
+
+# Configuración de herramientas locales
+.netlify
+.claude/
+.codex/
+.agents/
+
+# Material del curso y entregas: no van en un repositorio público.
+# Incluye la presentación de la profesora, que no es nuestra para publicar.
+*.pdf
+*.xlsx
+*.docx
+*.jpeg
+*.jpg
+contexto-diseno/
