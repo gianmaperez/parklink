@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { IconMap, IconQr, IconStar } from '../components/Icons'
 import type { Zone } from '../data/towers'
 import { StoreProvider } from './store'
+import { LocationGate } from './LocationGate'
 import type { Nav, Screen } from './types'
 import { MapHome } from './screens/MapHome'
 import { TowerDetail } from './screens/TowerDetail'
@@ -32,6 +33,8 @@ function AppScreens({ initialTowerId, variant }: { initialTowerId?: string; vari
   const [stack, setStack] = useState<Screen[]>(() =>
     initialTowerId ? [{ name: 'home' }, { name: 'detail', towerId: initialTowerId }] : [{ name: 'home' }],
   )
+  // Al entrar preguntamos por la ubicación, antes de mostrar el mapa.
+  const [preguntarUbicacion, setPreguntarUbicacion] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
   const screen = stack[stack.length - 1]
 
@@ -47,10 +50,10 @@ function AppScreens({ initialTowerId, variant }: { initialTowerId?: string; vari
     tab: (t) => setStack([{ name: t }]),
   }
 
-  const dark = screen.name === 'direct'
+  const dark = screen.name === 'direct' || preguntarUbicacion
   // Pantallas que usan toda el área sin scroll (el mapa).
-  const fullBleed = screen.name === 'home' || screen.name === 'route' || screen.name === 'navigate'
-  const showTabs = screen.name !== 'direct' && screen.name !== 'navigate'
+  const fullBleed = preguntarUbicacion || screen.name === 'home' || screen.name === 'route' || screen.name === 'navigate'
+  const showTabs = screen.name !== 'direct' && screen.name !== 'navigate' && !preguntarUbicacion
   const tab = screen.name === 'membership' ? 'membership' : screen.name === 'bookings' ? 'bookings' : 'home'
   const full = variant === 'full'
 
@@ -73,16 +76,22 @@ function AppScreens({ initialTowerId, variant }: { initialTowerId?: string; vari
       </p>
 
       <div ref={scrollRef} className={`relative flex-1 ${fullBleed ? 'overflow-hidden' : 'phone-scroll overflow-y-auto overflow-x-hidden'}`}>
-        <div key={stack.length + screen.name} className={`screen-in ${fullBleed ? 'h-full' : 'min-h-full'}`}>
-          {screen.name === 'home' && <MapHome nav={nav} />}
-          {screen.name === 'detail' && <TowerDetail key={screen.towerId} towerId={screen.towerId} nav={nav} />}
-          {screen.name === 'route' && <RouteScreen key={screen.towerId} towerId={screen.towerId} nav={nav} />}
-          {screen.name === 'navigate' && <Navigate key={screen.towerId} towerId={screen.towerId} nav={nav} />}
-          {screen.name === 'reserve' && <Reserve towerId={screen.towerId} nav={nav} />}
-          {screen.name === 'confirm' && <Confirm booking={screen.booking} nav={nav} view={screen.view} />}
-          {screen.name === 'direct' && <DirectEntry towerId={screen.towerId} nav={nav} />}
-          {screen.name === 'membership' && <MembershipScreen nav={nav} />}
-          {screen.name === 'bookings' && <Bookings nav={nav} />}
+        <div key={preguntarUbicacion ? 'gate' : stack.length + screen.name} className={`screen-in ${fullBleed ? 'h-full' : 'min-h-full'}`}>
+          {preguntarUbicacion ? (
+            <LocationGate onListo={() => setPreguntarUbicacion(false)} />
+          ) : (
+            <>
+              {screen.name === 'home' && <MapHome nav={nav} />}
+              {screen.name === 'detail' && <TowerDetail key={screen.towerId} towerId={screen.towerId} nav={nav} />}
+              {screen.name === 'route' && <RouteScreen key={screen.towerId} towerId={screen.towerId} nav={nav} />}
+              {screen.name === 'navigate' && <Navigate key={screen.towerId} towerId={screen.towerId} nav={nav} />}
+              {screen.name === 'reserve' && <Reserve towerId={screen.towerId} nav={nav} />}
+              {screen.name === 'confirm' && <Confirm booking={screen.booking} nav={nav} view={screen.view} />}
+              {screen.name === 'direct' && <DirectEntry towerId={screen.towerId} nav={nav} />}
+              {screen.name === 'membership' && <MembershipScreen nav={nav} />}
+              {screen.name === 'bookings' && <Bookings nav={nav} />}
+            </>
+          )}
         </div>
       </div>
 

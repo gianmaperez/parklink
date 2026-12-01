@@ -39,6 +39,10 @@ interface CityMapProps {
   user?: Pt
   /** Rumbo en radianes: dibuja una flecha de navegación en lugar del punto. */
   userHeading?: number
+  /** Precisión del GPS en unidades del mapa: dibuja el halo de incertidumbre. */
+  userAccuracy?: number
+  /** La posición viene del GPS y se está actualizando: el punto late. */
+  userLive?: boolean
   destination?: { p: Pt; label: string }
   routes?: MapRoute[]
   /** Vista inicial. */
@@ -70,6 +74,8 @@ export function CityMap({
   onSelectTower,
   user,
   userHeading,
+  userAccuracy,
+  userLive,
   destination,
   routes = [],
   initial,
@@ -311,7 +317,11 @@ export function CityMap({
           <g transform={`translate(${user[0]} ${user[1]})`} aria-hidden="true">
             {userHeading === undefined ? (
               <>
-                <circle r={16 * u} fill="#01CBDB" fillOpacity={0.18} />
+                {/* Halo de precisión del GPS: hasta dónde puede estar realmente el conductor. */}
+                {userAccuracy !== undefined && userAccuracy > 0 && (
+                  <circle r={Math.min(userAccuracy, 400 * u)} fill="#01CBDB" fillOpacity={0.1} stroke="#01CBDB" strokeOpacity={0.35} strokeWidth={1 * u} />
+                )}
+                <circle r={16 * u} fill="#01CBDB" fillOpacity={0.18} className={userLive ? 'live-dot' : undefined} />
                 <circle r={7 * u} fill="#01CBDB" stroke="#FFFFFF" strokeWidth={3} {...NS} />
               </>
             ) : (

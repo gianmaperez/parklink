@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MAP_BOUNDS, project } from '../data/cityMap'
+import { kmHastaElArea, puntoDesdeGps, soportaUbicacion, type GpsInfo } from './geo'
 import { DESTINATIONS, TOWERS, type Tower, type Zone } from '../data/towers'
 import { costsFrom, type Pt } from '../lib/route'
 import type { Booking, Membership, UserLocation } from './types'
@@ -31,6 +32,12 @@ interface Store {
   changed: Set<string>
   user: UserLocation
   setUser: (u: UserLocation) => void
+  /** Estado del permiso y del seguimiento de ubicación en vivo. */
+  gps: GpsInfo
+  /** Pide el permiso y queda siguiendo la posición mientras la app esté abierta. */
+  pedirUbicacion: () => void
+  /** Deja de seguir y vuelve a la ubicación de ejemplo. */
+  usarEjemplo: () => void
   destination: Zone
   setDestination: (z: Zone) => void
   destPoint: Pt
@@ -68,6 +75,53 @@ export function StoreProvider({ children, initialDestination = 'Piantini' }: { c
   const [destination, setDestination] = useState<Zone>(initialDestination)
   const [membership, setMembership] = useState<Membership>(null)
   const [bookings, setBookings] = useState<Booking[]>(EXAMPLE_HISTORY)
+  const [gps, setGps] = useState<GpsInfo>({ state: 'sin-pedir' })
+  const watchId = useRef<number | null>(null)
+
+  const detenerWatch = () => {
+    if (watchId.current !== null) {
+      navigator.geolocation.clearWatch(watchId.current)
+      watchId.current = null
+    }
+  }
+  useEffect(() => detenerWatch, [])
+
+  const pedirUbicacion = () => {
+    const problema = soportaUbicacion()
+    if (problema) {
+      setGps({ state: problema })
+      return
+    }
+    setGps({ state: 'pidiendo' })
+    detenerWatch()
+    // watchPosition en lugar de getCurrentPosition: la posición se sigue actualizando
+    // mientras la app está abierta, que es lo que hace que se vea "en vivo".
+    watchId.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lon, accuracy } = pos.coords
+        const p = puntoDesdeGps(lat, lon)
+        if (p) {
+          setUser({ p, source: 'gps' })
+          setGps({ state: 'activa', accuracy, lat, lon, updatedAt: Date.now() })
+        } else {
+          // Fuera del área del mockup: conservamos la lectura real para poder
+          // explicarlo en pantalla, pero las rutas siguen desde el punto de ejemplo.
+          setGps({ state: 'fuera-del-area', accuracy, lat, lon, kmAlArea: kmHastaElArea(lat, lon), updatedAt: Date.now() })
+        }
+      },
+      (err) => {
+        setGps({ state: err.code === err.PERMISSION_DENIED ? 'negada' : 'error' })
+        detenerWatch()
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 },
+    )
+  }
+
+  const usarEjemplo = () => {
+    detenerWatch()
+    setUser({ p: EXAMPLE_LOCATION, source: 'example' })
+    setGps((g) => ({ state: g.state === 'sin-pedir' || g.state === 'pidiendo' ? 'sin-pedir' : g.state }))
+  }
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -110,6 +164,9 @@ export function StoreProvider({ children, initialDestination = 'Piantini' }: { c
     changed,
     user,
     setUser,
+    gps,
+    pedirUbicacion,
+    usarEjemplo,
     destination,
     setDestination,
     destPoint,

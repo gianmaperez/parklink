@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CityMap, type View } from '../../components/CityMap'
 import { IconCar, IconChevron, IconLocate, IconNavigate, IconPin, IconSearch, IconWalk, IconX } from '../../components/Icons'
 import { LogoMark } from '../../components/Logo'
 import { Button, SpacesSign } from '../../components/ui'
 import { DESTINATIONS, ZONES, availability } from '../../data/towers'
 import { formatMeters, formatMinutes, route } from '../../lib/route'
-import { EXAMPLE_LOCATION, gpsToPoint, useStore } from '../store'
+import { metrosAUnidades } from '../geo'
+import { EXAMPLE_LOCATION, useStore } from '../store'
 import type { Nav } from '../types'
 import { LiveBadge, fitView } from './shared'
 
@@ -44,28 +45,28 @@ export function MapHome({ nav }: { nav: Nav }) {
 
   const useGps = () => {
     setLocMenu(false)
-    if (!navigator.geolocation) {
-      setNotice('Tu navegador no permite usar la ubicación. Seguimos con la ubicación de ejemplo.')
-      return
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const p = gpsToPoint(pos.coords.latitude, pos.coords.longitude)
-        if (p) {
-          s.setUser({ p, source: 'gps' })
-          setNotice('Usando tu ubicación real.')
-          setFocus({ x: p[0], y: p[1], w: 220, key: Date.now() })
-        } else {
-          setNotice('Estás fuera de la zona del mapa. Seguimos con la ubicación de ejemplo.')
-        }
-      },
-      () => setNotice('No pudimos leer tu ubicación. Seguimos con la ubicación de ejemplo.'),
-      { enableHighAccuracy: true, timeout: 8000 },
-    )
+    s.pedirUbicacion()
   }
 
+  // Cuando llega la primera posición real, centramos el mapa en ella.
+  const enVivo = s.gps.state === 'activa' && s.user.source === 'gps'
+  useEffect(() => {
+    if (enVivo) setFocus({ x: s.user.p[0], y: s.user.p[1], w: 220, key: Date.now() })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enVivo])
+
+  useEffect(() => {
+    if (s.gps.state === 'fuera-del-area') {
+      setNotice(`Estás a ${s.gps.kmAlArea?.toFixed(1)} km del área del mockup. Seguimos con la ubicación de ejemplo.`)
+    } else if (s.gps.state === 'negada') {
+      setNotice('Sin permiso de ubicación. Seguimos con la ubicación de ejemplo.')
+    } else if (s.gps.state === 'sin-https') {
+      setNotice('La ubicación solo funciona en páginas seguras. Abre el enlace publicado.')
+    }
+  }, [s.gps.state, s.gps.kmAlArea])
+
   const initial: View = { ...fitView([s.user.p, [dest.x, dest.y]], 1.15, 1.8) }
-  const userLabel = s.user.source === 'gps' ? 'Tu ubicación real' : s.user.source === 'manual' ? 'Ubicación elegida' : 'Ubicación de ejemplo'
+  const userLabel = enVivo ? 'Tu ubicación en vivo' : s.user.source === 'manual' ? 'Ubicación elegida' : 'Ubicación de ejemplo'
 
   return (
     <div className="relative h-full">
@@ -76,6 +77,8 @@ export function MapHome({ nav }: { nav: Nav }) {
         selectedId={selectedId}
         onSelectTower={select}
         user={s.user.p}
+        userAccuracy={enVivo && s.gps.accuracy ? metrosAUnidades(s.gps.accuracy) : undefined}
+        userLive={enVivo}
         destination={{ p: [dest.x, dest.y], label: dest.label }}
         routes={preview ? [{ points: preview.points, kind: 'drive' }] : []}
         initial={initial}
@@ -147,7 +150,7 @@ export function MapHome({ nav }: { nav: Nav }) {
       {locMenu && (
         <div className="absolute right-3 z-20 w-60 overflow-hidden rounded-panel border border-line bg-white shadow-lg" style={{ bottom: SHEET_COLLAPSED + 120 }}>
           <p className="border-b border-line px-3 py-2 text-[11px] text-muted">Ahora: {userLabel}</p>
-          <MenuItem onClick={useGps}>Usar mi ubicación (GPS)</MenuItem>
+          <MenuItem onClick={useGps}>{enVivo ? 'Volver a centrar en mi ubicación' : 'Usar mi ubicación en vivo'}</MenuItem>
           <MenuItem
             onClick={() => {
               setLocMenu(false)
@@ -160,7 +163,7 @@ export function MapHome({ nav }: { nav: Nav }) {
           <MenuItem
             onClick={() => {
               setLocMenu(false)
-              s.setUser({ p: EXAMPLE_LOCATION, source: 'example' })
+              s.usarEjemplo()
               setFocus({ x: EXAMPLE_LOCATION[0], y: EXAMPLE_LOCATION[1], w: 260, key: Date.now() })
             }}
           >
