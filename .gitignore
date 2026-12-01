@@ -6,6 +6,7 @@ tsconfig.tsbuildinfo
 # Datos del mapa que se regeneran con scripts/map (pesan 38 MB)
 scripts/map/tiles/
 scripts/map/named.json
+scripts/map/metro.osm
 
 # Configuración de herramientas locales
 .netlify

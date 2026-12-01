@@ -1,26 +1,14 @@
 // Convierte las teselas OSM en trazos SVG simplificados para el mapa de ParkLink.
 // Uso: node build.mjs <salida.ts>
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { AREA, COS, K, VW, VH, cargarOsm, enNucleo, proj } from './area.mjs'
 
-export const W = -69.965, E = -69.875, S = 18.44, N = 18.49
-const COS = Math.cos(((S + N) / 2) * (Math.PI / 180))
-const VW = 1000
-const K = VW / ((E - W) * COS)
-const VH = Math.round((N - S) * K)
-const proj = (lat, lon) => [(lon - W) * COS * K, (N - lat) * K]
+export const { W, E, S, N } = AREA
 
-const nodes = new Map()
-const ways = new Map()
-for (const f of readdirSync('tiles')) {
-  const xml = readFileSync(`tiles/${f}`, 'utf8')
-  for (const m of xml.matchAll(/<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"/g)) nodes.set(m[1], [+m[2], +m[3]])
-  for (const m of xml.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) {
-    if (ways.has(m[1])) continue
-    const refs = [...m[2].matchAll(/<nd ref="(\d+)"/g)].map((x) => x[1])
-    const tags = Object.fromEntries([...m[2].matchAll(/<tag k="([^"]+)" v="([^"]*)"/g)].map((x) => [x[1], x[2]]))
-    ways.set(m[1], { refs, tags })
-  }
-}
+const { nodes, ways } = cargarOsm(readdirSync, readFileSync)
+
+/** Una vía toca el núcleo si alguno de sus nodos cae dentro de las zonas con torres. */
+const tocaNucleo = (w) => w.refs.some((r) => { const p = nodes.get(r); return p && enNucleo(p[0], p[1]) })
 
 function pts(w) {
   return w.refs.map((r) => nodes.get(r)).filter(Boolean).map(([la, lo]) => proj(la, lo))
@@ -71,7 +59,9 @@ const named = new Map()
 for (const w of ways.values()) {
   const t = w.tags
   const c = CLASS[t.highway]
-  if (c) {
+  // Las calles locales solo se dibujan dentro del núcleo: fuera recargarían el mapa
+  // con detalle que a esa escala no se distingue.
+  if (c && (c !== 'minor' || tocaNucleo(w))) {
     const p = simplify(pts(w), c === 'minor' ? 1.2 : 0.8)
     if (p.length > 1 && inView(p)) {
       out[c].push(d(p))
@@ -129,7 +119,8 @@ console.error('avenidas con nombre:', [...named.keys()].filter((n) => /Avenida|A
 
 const join = (arr) => JSON.stringify(arr.join(''))
 const ts = `// Generado a partir de datos de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).
-// Área: Bella Vista a Zona Colonial, Santo Domingo. Proyección equirectangular simple.
+// Área: Gran Santo Domingo. Calles completas en las cinco zonas con torres y vías
+// principales en el resto. Proyección equirectangular simple.
 // No editar a mano: lo produce scripts/build-map (ver README del mapa).
 
 export const MAP_BOUNDS = { west: ${W}, east: ${E}, south: ${S}, north: ${N} }

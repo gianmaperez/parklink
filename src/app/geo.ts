@@ -28,7 +28,7 @@ export interface GpsInfo {
   updatedAt?: number
 }
 
-export const AREA_LABEL = 'Bella Vista, Piantini, Naco, Gazcue y Zona Colonial'
+export const AREA_LABEL = 'el Gran Santo Domingo'
 
 /** Un grado de latitud son unos 111,320 metros; el mapa usa esa misma escala. */
 const UNIDADES_POR_METRO = 11714.189092676143 / 111320

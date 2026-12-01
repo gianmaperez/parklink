@@ -2,13 +2,9 @@
 // Uso: node graph.mjs <salida.ts>   (correr después de tiles.mjs)
 // Salida: intersecciones, tramos (con largo en metros, nombre, sentido y tipo de vía) y la forma de cada tramo.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { AREA, VW, VH, cargarOsm, enNucleo, proj } from './area.mjs'
 
-const W = -69.965, E = -69.875, S = 18.44, N = 18.49
-const COS = Math.cos(((S + N) / 2) * (Math.PI / 180))
-const VW = 1000
-const K = VW / ((E - W) * COS)
-const VH = Math.round((N - S) * K)
-const proj = (lat, lon) => [(lon - W) * COS * K, (N - lat) * K]
+const { W, E, S, N } = AREA
 
 // Tipo de vía: 0 principal, 1 secundaria, 2 terciaria, 3 enlace, 4 local, 5 peatonal (solo a pie)
 const CLS = {
@@ -20,19 +16,22 @@ const CLS = {
   pedestrian: 5,
 }
 
-const nodes = new Map()
+const { nodes, ways: todas } = cargarOsm(readdirSync, readFileSync)
+
+// Las calles locales y peatonales solo dentro del núcleo. Fuera de las zonas con torres
+// basta la red de vías principales para llegar: incluir cada calle residencial del Gran
+// Santo Domingo multiplicaría el peso de los datos sin mejorar ninguna ruta útil.
 const ways = new Map()
-for (const f of readdirSync('tiles')) {
-  const xml = readFileSync(`tiles/${f}`, 'utf8')
-  for (const m of xml.matchAll(/<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"/g)) nodes.set(m[1], [+m[2], +m[3]])
-  for (const m of xml.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) {
-    if (ways.has(m[1])) continue
-    const tags = Object.fromEntries([...m[2].matchAll(/<tag k="([^"]+)" v="([^"]*)"/g)].map((x) => [x[1], x[2]]))
-    if (!(tags.highway in CLS)) continue
-    if (tags.access === 'private' || tags.access === 'no') continue
-    const refs = [...m[2].matchAll(/<nd ref="(\d+)"/g)].map((x) => x[1])
-    ways.set(m[1], { refs, tags })
+for (const [id, w] of todas) {
+  const t = w.tags
+  if (!(t.highway in CLS)) continue
+  if (t.access === 'private' || t.access === 'no') continue
+  const cls = CLS[t.highway]
+  if (cls >= 4) {
+    const alguno = w.refs.some((r) => { const p = nodes.get(r); return p && enNucleo(p[0], p[1]) })
+    if (!alguno) continue
   }
+  ways.set(id, w)
 }
 
 const inside = ([la, lo]) => la > S - 0.003 && la < N + 0.003 && lo > W - 0.003 && lo < E + 0.003

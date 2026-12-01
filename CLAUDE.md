@@ -159,10 +159,19 @@ No dupliques pantallas ni datos entre las dos: comparten todo `src/app/` y `src/
 Publicado en GitHub Pages: el sitio en https://gianmaperez.github.io/parklink/ y la app en https://gianmaperez.github.io/parklink/app.html (repositorio `gianmaperez/parklink`, código en `main`, sitio compilado en la rama `gh-pages`). Para actualizar: `npm run build` y `npm run publicar`. El enlace no cambia, así que el QR de la presentación sigue sirviendo. `npm run qr <enlace>` (`scripts/qr.mjs`, paquete `qrcode`) genera el QR real en `qr/`, sin servicios externos. Todo el detalle está en `PUBLICAR.md`.
 
 **Ubicación en vivo (dic 2026).** Al abrir la app, antes del mapa, `src/app/LocationGate.tsx` explica para qué se usa la ubicación y la pide con un botón del usuario (no sola al cargar: así el permiso del navegador aparece de forma fiable y se entiende por qué se pide). El store (`src/app/store.tsx`) usa `watchPosition`, no `getCurrentPosition`, de modo que el punto sigue al conductor mientras la app está abierta; `pedirUbicacion()` y `usarEjemplo()` son la API. Los helpers están en `src/app/geo.ts`.
-- La ubicación real solo sirve dentro de `MAP_BOUNDS` (de Bella Vista a Zona Colonial): fuera de ahí no hay calles ni grafo para calcular rutas. En ese caso se conserva la lectura real, se muestra a cuántos kilómetros está del área y se sigue con la ubicación de ejemplo.
-- Ampliar el mapa a todo Santo Domingo no es viable: `cityMap.ts` y `roadGraph.ts` pesan 381 KB para 9,5 x 5,5 km, y cubrir el Gran Santo Domingo los multiplicaría por 20 o 30.
+- La ubicación real sirve en todo el Gran Santo Domingo (ver "Mapa en dos niveles"). Fuera de esa caja se conserva la lectura real, se muestra a cuántos kilómetros está y se sigue con la ubicación de ejemplo.
 - La API de geolocalización exige contexto seguro. El enlace publicado va por HTTPS y funciona; `abrir-celular.bat` sirve por `http://192.168...` y el navegador no entrega la ubicación. El estado `sin-https` lo explica en pantalla.
 - En el mapa, cuando el GPS está activo, `CityMap` dibuja el halo de precisión (`userAccuracy`) y el punto late (`userLive`).
+
+**Mapa en dos niveles (dic 2026).** El mapa embebido cubre el Gran Santo Domingo, de Los Alcarrizos a San Isidro y de la costa a Villa Mella (`MAP_BOUNDS` -70.06 a -69.74, 18.40 a 18.58), para poder calcular la ruta desde donde sea que esté el conductor. Para que los datos no se disparen, hay dos niveles de detalle, definidos en `scripts/map/area.mjs`:
+- `NUCLEO`: las cinco zonas con torres. Todas las calles, incluidas las locales y peatonales.
+- `AREA`: el resto del Gran Santo Domingo. Solo principales, secundarias, terciarias y enlaces.
+
+La escala (`K`) es la misma de la versión anterior, así que el núcleo conserva su precisión y lo único que crece es el lienzo (3555 x 2109 en lugar de 1000 x 586).
+
+Regenerar: `node tiles.mjs` (teselas del núcleo, API de OSM), `node metro.mjs` (vías principales del área, una sola consulta a Overpass, deja `metro.osm` sin versionar), y después `node graph.mjs ../../src/data/roadGraph.ts` y `node build.mjs ../../src/data/cityMap.ts`. Los dos generadores leen el área de `area.mjs`: no dupliques los límites.
+
+Costo: `cityMap.ts` y `roadGraph.ts` pasaron de 381 KB a 659 KB de fuente, y el bundle de 232 KB a 338 KB comprimido. Es el precio de rutear desde toda la ciudad; conviene no ampliarlo más sin volver a medir.
 
 **Navegación con GPS (dic 2026).** `src/app/screens/Navigate.tsx` tiene dos modos y elige solo:
 - **En vivo**, cuando el GPS está activo: `projectOnRoute` (en `src/lib/route.ts`) proyecta la posición real sobre la ruta y devuelve metros recorridos y desvío. El avance nunca retrocede, para que un rebote del GPS no mueva la guía hacia atrás. El punto se pega a la calle mientras sigues la ruta y muestra tu posición real si te saliste. Si el desvío supera `DESVIO_MAX_M` (45 m) durante 2,5 s, la ruta se recalcula desde donde estás y se cuenta el recálculo. Se llega con `LLEGADA_M` (35 m) de la torre. El rumbo sale de `coords.heading` cuando hay movimiento y, si no, de la dirección de la ruta; el tiempo restante usa `coords.speed` cuando supera 1,5 m/s.
