@@ -2,14 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CityMap } from '../../components/CityMap'
 import { IconPause, IconPlay, IconWalk, IconX } from '../../components/Icons'
 import { Button, SpacesSign } from '../../components/ui'
-import { DESTINATIONS, availability, nearestWithSpace } from '../../data/towers'
-import { formatMeters, formatMinutes, pointAt, route, stepText } from '../../lib/route'
+import { DESTINATIONS, UNITS_PER_METER, availability, nearestWithSpace } from '../../data/towers'
+import { formatMeters, formatMinutes, pointAt, projectOnRoute, route, stepText } from '../../lib/route'
 import { useStore } from '../store'
 import type { Nav } from '../types'
 import { StepIcon, fitView } from './shared'
 
-/** La guía simulada recorre la ruta completa en unos 40 segundos, sin importar el largo. */
+/** Modo demo: recorre la ruta completa en unos 40 segundos, sin importar el largo. */
 const SIM_SECONDS = 40
+/** Si te alejas más de esto de la línea, damos la ruta por perdida y la recalculamos. */
+const DESVIO_MAX_M = 45
+/** A esta distancia de la torre damos el viaje por terminado. */
+const LLEGADA_M = 35
 
 function clock(d: Date) {
   let h = d.getHours()
@@ -23,21 +27,53 @@ export function Navigate({ towerId, nav }: { towerId: string; nav: Nav }) {
   const s = useStore()
   const t = s.tower(towerId)
   const dest = DESTINATIONS[s.destination]
-  // La ruta se calcula una vez al iniciar la guía.
-  const [start] = useState(() => s.user.p)
-  const r = useMemo(() => route(start, [t.x, t.y], 'drive'), [t.id])
+
+  // Con el GPS activo la guía avanza con el teléfono. Sin GPS, se simula el recorrido
+  // para poder mostrar el flujo completo sin estar manejando.
+  const enVivo = s.gps.state === 'activa' && s.user.source === 'gps'
+
+  // La ruta se recalcula desde tu posición cada vez que te sales de ella.
+  const [desde, setDesde] = useState<[number, number]>(() => s.user.p)
+  const [recalculos, setRecalculos] = useState(0)
+  const r = useMemo(() => route(desde, [t.x, t.y], 'drive'), [t.id, desde[0], desde[1]])
   const walk = useMemo(() => route([t.x, t.y], [dest.x, dest.y], 'walk'), [t.id, s.destination])
 
   const [m, setM] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [dismissFull, setDismissFull] = useState(false)
+  const [desvio, setDesvio] = useState(0)
   const last = useRef<number>(0)
 
   const total = r?.meters ?? 0
-  const arrived = !!r && m >= total
+
+  // Avance real: proyectamos la posición del GPS sobre la ruta.
+  const avanceGps = useMemo(() => (enVivo && r ? projectOnRoute(r, s.user.p) : null), [enVivo, r, s.user.p[0], s.user.p[1]])
 
   useEffect(() => {
-    if (!r || !playing || arrived) return
+    if (!avanceGps) return
+    setDesvio(avanceGps.desvio)
+    // Solo avanzamos: así un rebote del GPS no hace retroceder la guía.
+    setM((x) => Math.max(x, avanceGps.m))
+  }, [avanceGps])
+
+  // Te saliste de la ruta: se recalcula desde donde estás.
+  useEffect(() => {
+    if (!avanceGps || avanceGps.desvio <= DESVIO_MAX_M) return
+    const id = setTimeout(() => {
+      setDesde(s.user.p)
+      setM(0)
+      setRecalculos((n) => n + 1)
+    }, 2500)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [(avanceGps?.desvio ?? 0) > DESVIO_MAX_M])
+
+  const distanciaATorre = enVivo ? Math.hypot(s.user.p[0] - t.x, s.user.p[1] - t.y) / UNITS_PER_METER : Infinity
+  const arrived = !!r && (enVivo ? distanciaATorre <= LLEGADA_M || m >= total - LLEGADA_M : m >= total)
+
+  // Modo demo: solo cuando no hay GPS.
+  useEffect(() => {
+    if (enVivo || !r || !playing || arrived) return
     let raf = 0
     last.current = performance.now()
     const speed = total / SIM_SECONDS
@@ -49,7 +85,7 @@ export function Navigate({ towerId, nav }: { towerId: string; nav: Nav }) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [r, playing, arrived, total])
+  }, [enVivo, r, playing, arrived, total])
 
   if (!r) {
     return (
@@ -62,10 +98,21 @@ export function Navigate({ towerId, nav }: { towerId: string; nav: Nav }) {
     )
   }
 
-  const pos = pointAt(r, m)
+  const sobreRuta = pointAt(r, m)
+  const recalculando = enVivo && desvio > DESVIO_MAX_M
+  // Como en cualquier navegador: mientras sigues la ruta el punto se pega a la calle;
+  // si te saliste, se muestra dónde estás de verdad.
+  const pos = recalculando ? { p: s.user.p, angle: sobreRuta.angle, i: sobreRuta.i } : sobreRuta
+  // El rumbo del dispositivo manda cuando viene y cuando te estás moviendo.
+  const rumboGps = enVivo && s.gps.heading != null && (s.gps.speed ?? 0) > 0.8 ? ((s.gps.heading - 90) * Math.PI) / 180 : null
+  const angulo = rumboGps ?? pos.angle
+
   const next = r.steps.find((st) => st.at > m + 8) ?? r.steps[r.steps.length - 1]
   const toNext = Math.max(0, next.at - m)
-  const remainS = r.seconds * (1 - m / total)
+  // Con velocidad real del GPS calculamos el tiempo restante con ella.
+  const vel = enVivo && (s.gps.speed ?? 0) > 1.5 ? s.gps.speed! : null
+  const remainM = Math.max(0, total - m)
+  const remainS = vel ? remainM / vel : r.seconds * (1 - m / total)
   const eta = new Date(Date.now() + remainS * 1000)
 
   const done = r.points.slice(0, pos.i + 1).concat([pos.p])
@@ -83,7 +130,7 @@ export function Navigate({ towerId, nav }: { towerId: string; nav: Nav }) {
         changed={s.changed}
         selectedId={t.id}
         user={pos.p}
-        userHeading={pos.angle}
+        userHeading={angulo}
         destination={{ p: [dest.x, dest.y], label: dest.label }}
         routes={[
           ...(arrived && walk ? [{ points: walk.points, kind: 'walk' as const }] : []),
@@ -105,8 +152,17 @@ export function Navigate({ towerId, nav }: { towerId: string; nav: Nav }) {
             <StepIcon type={next.type} className="h-7 w-7" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-3xl font-bold leading-none">{formatMeters(toNext)}</p>
-            <p className="mt-0.5 truncate text-sm text-white/85">{stepText(next, t.name)}</p>
+            {recalculando ? (
+              <>
+                <p className="font-display text-2xl font-bold leading-none text-[#F2B27A]">Recalculando</p>
+                <p className="mt-0.5 truncate text-sm text-white/85">Te saliste de la ruta. Buscando otra desde donde estás.</p>
+              </>
+            ) : (
+              <>
+                <p className="font-display text-3xl font-bold leading-none">{formatMeters(toNext)}</p>
+                <p className="mt-0.5 truncate text-sm text-white/85">{stepText(next, t.name)}</p>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -136,18 +192,24 @@ export function Navigate({ towerId, nav }: { towerId: string; nav: Nav }) {
               {formatMinutes(remainS)} min
               <span className="ml-2 text-lg font-semibold text-white/60">{formatMeters(total - m)}</span>
             </p>
-            <p className="mt-1 text-xs text-white/65">
-              Llegas a {t.name} a las {clock(eta)} (guía simulada)
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-white/65">
+              {enVivo && <span className="live-dot h-1.5 w-1.5 shrink-0 rounded-full bg-ok" aria-hidden="true" />}
+              Llegas a {t.name} a las {clock(eta)}
+              <span className="text-white/45">
+                {enVivo ? (recalculos > 0 ? `· siguiendo tu GPS · ${recalculos} recálculo${recalculos > 1 ? 's' : ''}` : '· siguiendo tu GPS') : '· recorrido simulado'}
+              </span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            className="flex h-11 w-11 items-center justify-center rounded-control border border-white/20 hover:bg-white/10"
-            aria-label={playing ? 'Pausar la guía' : 'Seguir la guía'}
-          >
-            {playing ? <IconPause className="h-5 w-5" /> : <IconPlay className="h-5 w-5" />}
-          </button>
+          {!enVivo && (
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              className="flex h-11 w-11 items-center justify-center rounded-control border border-white/20 hover:bg-white/10"
+              aria-label={playing ? 'Pausar el recorrido simulado' : 'Seguir el recorrido simulado'}
+            >
+              {playing ? <IconPause className="h-5 w-5" /> : <IconPlay className="h-5 w-5" />}
+            </button>
+          )}
           <button
             type="button"
             onClick={nav.back}

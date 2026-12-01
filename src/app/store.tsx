@@ -98,11 +98,11 @@ export function StoreProvider({ children, initialDestination = 'Piantini' }: { c
     // mientras la app está abierta, que es lo que hace que se vea "en vivo".
     watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
-        const { latitude: lat, longitude: lon, accuracy } = pos.coords
+        const { latitude: lat, longitude: lon, accuracy, heading, speed } = pos.coords
         const p = puntoDesdeGps(lat, lon)
         if (p) {
           setUser({ p, source: 'gps' })
-          setGps({ state: 'activa', accuracy, lat, lon, updatedAt: Date.now() })
+          setGps({ state: 'activa', accuracy, lat, lon, heading, speed, updatedAt: Date.now() })
         } else {
           // Fuera del área del mockup: conservamos la lectura real para poder
           // explicarlo en pantalla, pero las rutas siguen desde el punto de ejemplo.

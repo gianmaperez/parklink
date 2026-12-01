@@ -21,6 +21,10 @@ export interface GpsInfo {
   lon?: number
   /** Distancia en kilómetros hasta el borde del área cubierta, si estás fuera. */
   kmAlArea?: number
+  /** Rumbo informado por el dispositivo, en grados desde el norte. */
+  heading?: number | null
+  /** Velocidad informada por el dispositivo, en metros por segundo. */
+  speed?: number | null
   updatedAt?: number
 }
 

@@ -324,6 +324,26 @@ export function pointAt(r: Route, m: number): { p: Pt; angle: number; i: number 
   return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], angle: heading(a, b), i: lo }
 }
 
+/**
+ * Proyecta una posición real sobre la ruta: devuelve cuántos metros lleva recorridos,
+ * a qué distancia está de la línea y en qué tramo cae. Es lo que permite que la guía
+ * avance con el GPS en lugar de con un temporizador.
+ */
+export function projectOnRoute(r: Route, p: Pt): { m: number; desvio: number; i: number } {
+  const { points, cum } = r
+  let mejor = { m: 0, desvio: Infinity, i: 0 }
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1]
+    const dx = b[0] - a[0], dy = b[1] - a[1]
+    const len2 = dx * dx + dy * dy
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2))
+    const q: Pt = [a[0] + dx * t, a[1] + dy * t]
+    const d = dist(p, q)
+    if (d < mejor.desvio) mejor = { m: cum[i] + dist(a, q), desvio: d, i }
+  }
+  return mejor
+}
+
 export function formatMeters(m: number): string {
   if (m < 950) return `${Math.max(10, Math.round(m / 10) * 10)} m`
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`

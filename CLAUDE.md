@@ -164,6 +164,10 @@ Publicado en GitHub Pages: el sitio en https://gianmaperez.github.io/parklink/ y
 - La API de geolocalización exige contexto seguro. El enlace publicado va por HTTPS y funciona; `abrir-celular.bat` sirve por `http://192.168...` y el navegador no entrega la ubicación. El estado `sin-https` lo explica en pantalla.
 - En el mapa, cuando el GPS está activo, `CityMap` dibuja el halo de precisión (`userAccuracy`) y el punto late (`userLive`).
 
+**Navegación con GPS (dic 2026).** `src/app/screens/Navigate.tsx` tiene dos modos y elige solo:
+- **En vivo**, cuando el GPS está activo: `projectOnRoute` (en `src/lib/route.ts`) proyecta la posición real sobre la ruta y devuelve metros recorridos y desvío. El avance nunca retrocede, para que un rebote del GPS no mueva la guía hacia atrás. El punto se pega a la calle mientras sigues la ruta y muestra tu posición real si te saliste. Si el desvío supera `DESVIO_MAX_M` (45 m) durante 2,5 s, la ruta se recalcula desde donde estás y se cuenta el recálculo. Se llega con `LLEGADA_M` (35 m) de la torre. El rumbo sale de `coords.heading` cuando hay movimiento y, si no, de la dirección de la ruta; el tiempo restante usa `coords.speed` cuando supera 1,5 m/s.
+- **Demo**, sin GPS: el recorrido se anima en 40 segundos con pausa y reanudación. Es el modo que ve el jurado si no da permiso o si no está en el área, y la barra inferior lo dice ("recorrido simulado" frente a "siguiendo tu GPS").
+
 **Celular (nov 2026).** `index.html` lleva `viewport-fit=cover`, `theme-color`, metadatos de "agregar a pantalla de inicio" y `public/manifest.webmanifest`. Las clases `safe-top`, `safe-bottom` y `safe-x` de `src/index.css` aplican `env(safe-area-inset-*)`: la franja "Simulación. Datos de ejemplo" usa `safe-top` y las pantallas sin pestañas (kiosco y navegación) usan `safe-bottom`. Los campos de formulario van a 16 px como mínimo, porque por debajo de eso iOS Safari acerca la pantalla al enfocarlos. El cuerpo desactiva el rebote del scroll y el resaltado al tocar. Para probar: `npm run dev` y el navegador a 375x812 y a 320x568.
 - Estructura sugerida:
   - `src/pages/Landing.tsx`
