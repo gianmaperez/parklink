@@ -26,19 +26,32 @@ export interface Tower {
 
 export const FEW_THRESHOLD = 5
 
+/**
+ * Plazas por torre. Las diez son iguales, como en el plan de negocio:
+ * 10 torres x 300 plazas = 3,000 plazas en la red.
+ */
+export const CAPACIDAD = 300
+
+/**
+ * Las dos torres de cada zona quedan a lados opuestos del centro del sector,
+ * separadas alrededor de 1.1 km: con 300 plazas cada una no tendría sentido
+ * ponerlas a la vuelta de la esquina, pero tampoco tan lejos que ninguna quede
+ * a menos de diez minutos a pie del destino, que es la promesa del producto.
+ * Siguen siendo coordenadas ilustrativas dentro del sector, no direcciones reales.
+ */
 type TowerSeed = Omit<Tower, 'x' | 'y'>
 
 const SEEDS: TowerSeed[] = [
-  { id: 'piantini-1', name: 'Piantini 1', zone: 'Piantini', free: 18, capacity: 120, hours: 'Abierta 24 horas', lat: 18.4779, lon: -69.9387 },
-  { id: 'piantini-2', name: 'Piantini 2', zone: 'Piantini', free: 0, capacity: 100, hours: '6:00 a. m. a 11:00 p. m.', lat: 18.4721, lon: -69.9331 },
-  { id: 'naco-1', name: 'Naco 1', zone: 'Naco', free: 4, capacity: 80, hours: '6:00 a. m. a 11:00 p. m.', lat: 18.4780, lon: -69.9289 },
-  { id: 'naco-2', name: 'Naco 2', zone: 'Naco', free: 32, capacity: 120, hours: 'Abierta 24 horas', lat: 18.4722, lon: -69.9231 },
-  { id: 'gazcue-1', name: 'Gazcue 1', zone: 'Gazcue', free: 3, capacity: 80, hours: '6:00 a. m. a 10:00 p. m.', lat: 18.4713, lon: -69.9087 },
-  { id: 'gazcue-2', name: 'Gazcue 2', zone: 'Gazcue', free: 21, capacity: 100, hours: 'Abierta 24 horas', lat: 18.4659, lon: -69.9024 },
-  { id: 'bella-vista-1', name: 'Bella Vista 1', zone: 'Bella Vista', free: 12, capacity: 80, hours: '6:00 a. m. a 11:00 p. m.', lat: 18.4553, lon: -69.9517 },
-  { id: 'bella-vista-2', name: 'Bella Vista 2', zone: 'Bella Vista', free: 0, capacity: 80, hours: '6:00 a. m. a 10:00 p. m.', lat: 18.4493, lon: -69.9451 },
-  { id: 'colonial-1', name: 'Zona Colonial 1', zone: 'Zona Colonial', free: 5, capacity: 100, hours: '7:00 a. m. a 12:00 a. m.', lat: 18.4759, lon: -69.8886 },
-  { id: 'colonial-2', name: 'Zona Colonial 2', zone: 'Zona Colonial', free: 26, capacity: 120, hours: 'Abierta 24 horas', lat: 18.4729, lon: -69.8834 },
+  { id: 'piantini-1', name: 'Piantini 1', zone: 'Piantini', free: 84, capacity: CAPACIDAD, hours: 'Abierta 24 horas', lat: 18.4788, lon: -69.9391 },
+  { id: 'piantini-2', name: 'Piantini 2', zone: 'Piantini', free: 0, capacity: CAPACIDAD, hours: '6:00 a. m. a 11:00 p. m.', lat: 18.4708, lon: -69.9321 },
+  { id: 'naco-1', name: 'Naco 1', zone: 'Naco', free: 4, capacity: CAPACIDAD, hours: '6:00 a. m. a 11:00 p. m.', lat: 18.479, lon: -69.9296 },
+  { id: 'naco-2', name: 'Naco 2', zone: 'Naco', free: 137, capacity: CAPACIDAD, hours: 'Abierta 24 horas', lat: 18.471, lon: -69.9226 },
+  { id: 'gazcue-1', name: 'Gazcue 1', zone: 'Gazcue', free: 3, capacity: CAPACIDAD, hours: '6:00 a. m. a 10:00 p. m.', lat: 18.4724, lon: -69.9091 },
+  { id: 'gazcue-2', name: 'Gazcue 2', zone: 'Gazcue', free: 96, capacity: CAPACIDAD, hours: 'Abierta 24 horas', lat: 18.4644, lon: -69.9021 },
+  { id: 'bella-vista-1', name: 'Bella Vista 1', zone: 'Bella Vista', free: 41, capacity: CAPACIDAD, hours: '6:00 a. m. a 11:00 p. m.', lat: 18.4562, lon: -69.952 },
+  { id: 'bella-vista-2', name: 'Bella Vista 2', zone: 'Bella Vista', free: 0, capacity: CAPACIDAD, hours: '6:00 a. m. a 10:00 p. m.', lat: 18.4482, lon: -69.945 },
+  { id: 'colonial-1', name: 'Zona Colonial 1', zone: 'Zona Colonial', free: 5, capacity: CAPACIDAD, hours: '7:00 a. m. a 12:00 a. m.', lat: 18.4766, lon: -69.8895 },
+  { id: 'colonial-2', name: 'Zona Colonial 2', zone: 'Zona Colonial', free: 118, capacity: CAPACIDAD, hours: 'Abierta 24 horas', lat: 18.4705, lon: -69.8835 },
 ]
 
 export const TOWERS: Tower[] = SEEDS.map((t) => {

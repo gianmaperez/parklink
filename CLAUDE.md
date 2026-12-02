@@ -120,6 +120,10 @@ Torres de ejemplo (nombres genéricos, sin direcciones reales):
 
 Cada torre: zona, espacios libres (número de ejemplo), capacidad, minutos a pie desde el destino de ejemplo. Los números son ilustrativos y deben rotularse como "ejemplo".
 
+**Capacidad (dic 2026).** Las diez torres tienen 300 plazas (`CAPACIDAD` en `src/data/towers.ts`), igual que en el plan de negocio: 10 x 300 = 3,000 plazas en la red. Antes cada torre tenía una capacidad distinta y la red sumaba 980, que contradecía el modelo financiero. Los valores de `free` y el ruido de la simulación (`nextFree` en `src/app/store.tsx`, amplitud proporcional a la capacidad) están ajustados a esa escala, conservando los tres estados: con espacio, quedan pocos (5 o menos) y llena.
+
+**Separación de las torres (dic 2026).** Las dos torres de cada zona están a lados opuestos del centro del sector, a unos 1.15 km una de la otra (925 m en la Zona Colonial, que es más pequeña). Con 300 plazas cada una no tendría sentido ponerlas a la vuelta de la esquina, pero tampoco tan lejos que ninguna quede a menos de diez minutos a pie del destino, que es la promesa del producto. Si vuelves a moverlas, comprueba que la torre más cercana al destino de ejemplo siga por debajo de los diez minutos a pie.
+
 Precios: ParkLink no tiene precios definidos. Usa valores de ejemplo claramente marcados ("Precio de ejemplo"). Referencia de mercado, solo como contexto: parqueos formales en la Zona Colonial cobran RD$50 a RD$100 por hora y valet o parquero entre RD$100 y RD$200. Moneda: RD$.
 
 **Precios de ejemplo del mockup (nov 2026).** Son los mismos del modelo financiero entregado en las actividades S09 y S10, para que la app y el plan digan lo mismo en la defensa. Están en `src/data/towers.ts`; no los repitas a mano en las pantallas.

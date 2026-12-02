@@ -59,10 +59,16 @@ export function useStore(): Store {
 }
 
 /** Simulación de entradas y salidas: cada torre tiende a su nivel de ejemplo, con ruido. */
+/**
+ * Disponibilidad simulada: cada torre oscila alrededor de su valor base.
+ * El movimiento se escala con la capacidad, para que en una torre de 300 plazas
+ * entren y salgan varios carros por ciclo y no uno solo.
+ */
 function nextFree(t: Tower, current: number): number {
   const base = TOWERS.find((x) => x.id === t.id)!.free
   const pull = (base - current) * 0.18
-  const noise = (Math.random() - 0.5) * 4.2
+  const amplitud = Math.max(3, t.capacity * 0.022)
+  const noise = (Math.random() - 0.5) * 2 * amplitud
   const next = Math.round(current + pull + noise)
   return Math.min(t.capacity, Math.max(0, next))
 }
