@@ -102,6 +102,8 @@ Pantallas mínimas, con navegación real entre ellas:
 4. **Confirmación:** código QR de acceso simulado y el mensaje "Tu llave se queda contigo".
 5. **Entrada directa:** pantalla estilo kiosco de la torre, con opciones de pago en efectivo o tarjeta. Solo se habilita si hay disponibilidad.
 6. **Membresía:** dos opciones, "Con tu banco" y "Suscripción ParkLink". Precios de ejemplo, los mismos del modelo financiero (ver punto 8). Con membresía activa, la reserva no se cobra aparte: la pantalla de reserva muestra "Sin cargo" y no pide tarjeta.
+   - **Con tu banco:** basta vincular. La cuenta y el medio de pago ya existen del lado del banco.
+   - **Suscripción ParkLink** (`src/app/screens/Suscripcion.tsx`): dos pasos antes de activarla. Primero crear cuenta (nombre, correo, teléfono y contraseña), después la tarjeta con la que se cobra la mensualidad. Los dos formularios son falsos y lo dicen en pantalla. La membresía guarda nombre, correo y los últimos cuatro dígitos, que se muestran en el estado activo.
 
 Pantallas opcionales si queda tiempo: historial de recibos y perfil.
 

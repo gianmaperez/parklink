@@ -5,6 +5,7 @@ import { EXAMPLE_BANK_PREMIUM_MONTHLY, EXAMPLE_MEMBERSHIP_MONTHLY, formatRD } fr
 import { useStore } from '../store'
 import type { Nav } from '../types'
 import { Card, Label, ScreenHeader } from './shared'
+import { Suscripcion } from './Suscripcion'
 
 const EXAMPLE_BANKS = ['Banco de ejemplo A', 'Banco de ejemplo B', 'Banco de ejemplo C']
 
@@ -12,7 +13,10 @@ export function MembershipScreen({ nav }: { nav: Nav }) {
   const state = useStore()
   const [choice, setChoice] = useState<'bank' | 'subscription'>(state.membership?.kind ?? 'bank')
   const [bank, setBank] = useState(state.membership?.kind === 'bank' ? state.membership.bank : EXAMPLE_BANKS[0])
+  const [alta, setAlta] = useState(false)
   const m = state.membership
+
+  if (alta) return <Suscripcion onListo={() => setAlta(false)} onCancelar={() => setAlta(false)} />
 
   return (
     <div>
@@ -99,20 +103,38 @@ export function MembershipScreen({ nav }: { nav: Nav }) {
         )}
 
         {m && (
-          <p className="flex items-center gap-2 rounded-r-control border-l-[3px] border-ok bg-ok-bg px-3 py-2.5 text-sm font-semibold text-ok" role="status">
-            <IconCheck className="h-4 w-4" />
-            Activa: {m.kind === 'bank' ? m.bank : 'Suscripción ParkLink'} (simulado)
-          </p>
+          <div className="rounded-r-control border-l-[3px] border-ok bg-ok-bg px-3 py-2.5" role="status">
+            <p className="flex items-center gap-2 text-sm font-semibold text-ok">
+              <IconCheck className="h-4 w-4" />
+              Activa: {m.kind === 'bank' ? m.bank : 'Suscripción ParkLink'} (simulado)
+            </p>
+            {m.kind === 'subscription' && (
+              <p className="mt-1 pl-6 text-xs text-ok">
+                Cuenta de {m.nombre}, {m.correo}. Cobro mensual a la tarjeta terminada en {m.last4}.
+              </p>
+            )}
+          </div>
         )}
 
-        <Button
-          className="w-full"
-          onClick={() => {
-            state.setMembership(choice === 'bank' ? { kind: 'bank', bank } : { kind: 'subscription' })
-          }}
-        >
-          {choice === 'bank' ? 'Vincular mi tarjeta' : 'Me interesa la suscripción'}
-        </Button>
+        {/* Si ya está activa la opción que estás viendo, no hay nada que contratar. */}
+        {!(m && m.kind === choice) && (
+          <Button
+            className="w-full"
+            onClick={() => {
+              // Con el banco basta vincular: la cuenta y el medio de pago ya existen allá.
+              // La suscripción propia necesita cuenta y tarjeta, y eso va en su propio flujo.
+              if (choice === 'bank') state.setMembership({ kind: 'bank', bank })
+              else setAlta(true)
+            }}
+          >
+            {choice === 'bank' ? 'Vincular mi tarjeta' : 'Me interesa la suscripción'}
+          </Button>
+        )}
+        {m?.kind === 'subscription' && choice === 'subscription' && (
+          <Button variant="outline" className="w-full" onClick={() => setAlta(true)}>
+            Cambiar mis datos de cobro
+          </Button>
+        )}
         {m ? (
           <Button variant="ghost" className="w-full" onClick={() => state.setMembership(null)}>
             Quitar membresía

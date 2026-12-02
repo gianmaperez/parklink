@@ -13,7 +13,11 @@ export interface Booking {
   dateLabel: string
 }
 
-export type Membership = { kind: 'bank'; bank: string } | { kind: 'subscription' } | null
+export type Membership =
+  | { kind: 'bank'; bank: string }
+  /** Suscripción propia: hay cuenta de ParkLink y una tarjeta que paga la mensualidad. */
+  | { kind: 'subscription'; nombre: string; correo: string; last4: string }
+  | null
 
 export type Screen =
   | { name: 'home' }
