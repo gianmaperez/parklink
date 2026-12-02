@@ -41,6 +41,12 @@ export const IconKey = (p: P) => (
     <path d="m10.8 12.2 8.2-8.2M17 6l2 2M15 8l1.5 1.5" />
   </Base>
 )
+export const IconUser = (p: P) => (
+  <Base {...p}>
+    <circle cx="12" cy="8" r="3.6" />
+    <path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6" />
+  </Base>
+)
 export const IconShield = (p: P) => (
   <Base {...p}>
     <path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6l-7-3Z" />

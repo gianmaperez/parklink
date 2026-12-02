@@ -3,7 +3,7 @@ import { MAP_BOUNDS, project } from '../data/cityMap'
 import { kmHastaElArea, puntoDesdeGps, soportaUbicacion, type GpsInfo } from './geo'
 import { DESTINATIONS, TOWERS, type Tower, type Zone } from '../data/towers'
 import { costsFrom, type Pt } from '../lib/route'
-import type { Booking, Membership, UserLocation } from './types'
+import type { Booking, Cuenta, MedioPago, Membership, UserLocation } from './types'
 
 /** Ubicación de ejemplo del conductor: zona de Av. Máximo Gómez, entre Gazcue y Naco. */
 export const EXAMPLE_LOCATION: Pt = project(18.4645, -69.916)
@@ -44,6 +44,12 @@ interface Store {
   travel: Record<string, Travel>
   membership: Membership
   setMembership: (m: Membership) => void
+  /** Cuenta del conductor, independiente de la membresía. */
+  cuenta: Cuenta | null
+  setCuenta: (c: Cuenta | null) => void
+  /** Tarjeta del cobro recurrente. */
+  pago: MedioPago | null
+  setPago: (p: MedioPago | null) => void
   bookings: Booking[]
   activeBooking: Booking | undefined
   addBooking: (b: Booking) => void
@@ -80,6 +86,8 @@ export function StoreProvider({ children, initialDestination = 'Piantini' }: { c
   const [user, setUser] = useState<UserLocation>({ p: EXAMPLE_LOCATION, source: 'example' })
   const [destination, setDestination] = useState<Zone>(initialDestination)
   const [membership, setMembership] = useState<Membership>(null)
+  const [cuenta, setCuenta] = useState<Cuenta | null>(null)
+  const [pago, setPago] = useState<MedioPago | null>(null)
   const [bookings, setBookings] = useState<Booking[]>(EXAMPLE_HISTORY)
   const [gps, setGps] = useState<GpsInfo>({ state: 'sin-pedir' })
   const watchId = useRef<number | null>(null)
@@ -179,6 +187,10 @@ export function StoreProvider({ children, initialDestination = 'Piantini' }: { c
     travel,
     membership,
     setMembership,
+    cuenta,
+    setCuenta,
+    pago,
+    setPago,
     bookings,
     activeBooking: bookings.find((b) => b.status === 'active'),
     addBooking: (b) => setBookings((bs) => [b, ...bs.map((x) => (x.status === 'active' ? { ...x, status: 'done' as const } : x))]),

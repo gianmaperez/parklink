@@ -13,11 +13,25 @@ export interface Booking {
   dateLabel: string
 }
 
-export type Membership =
-  | { kind: 'bank'; bank: string }
-  /** Suscripción propia: hay cuenta de ParkLink y una tarjeta que paga la mensualidad. */
-  | { kind: 'subscription'; nombre: string; correo: string; last4: string }
-  | null
+export type Membership = { kind: 'bank'; bank: string } | { kind: 'subscription' } | null
+
+/**
+ * Cuenta del conductor. Vive aparte de la membresía: puedes tener cuenta sin
+ * suscripción, y quitar la suscripción no borra la cuenta.
+ */
+export interface Cuenta {
+  nombre: string
+  cedula: string
+  correo: string
+  telefono: string
+}
+
+/** Tarjeta con la que se cobra la mensualidad. Solo se guardan los últimos cuatro dígitos. */
+export interface MedioPago {
+  titular: string
+  last4: string
+  vence: string
+}
 
 export type Screen =
   | { name: 'home' }
@@ -29,6 +43,7 @@ export type Screen =
   | { name: 'direct'; towerId: string }
   | { name: 'membership' }
   | { name: 'bookings' }
+  | { name: 'perfil' }
 
 export interface Nav {
   go: (s: Screen) => void
@@ -36,7 +51,7 @@ export interface Nav {
   home: () => void
   /** Reemplaza la pantalla actual (por ejemplo, de la ruta a la navegación). */
   replace: (s: Screen) => void
-  tab: (t: 'home' | 'bookings' | 'membership') => void
+  tab: (t: 'home' | 'bookings' | 'membership' | 'perfil') => void
 }
 
 export interface UserLocation {

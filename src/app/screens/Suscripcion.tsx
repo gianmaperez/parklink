@@ -19,6 +19,13 @@ const formatoTelefono = (v: string) => {
   if (d.length <= 6) return `${d.slice(0, 3)} ${d.slice(3)}`
   return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`
 }
+/** Cédula dominicana: 11 dígitos, 000-0000000-0. */
+export const formatoCedula = (v: string) => {
+  const d = soloDigitos(v).slice(0, 11)
+  if (d.length <= 3) return d
+  if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3)}`
+  return `${d.slice(0, 3)}-${d.slice(3, 10)}-${d.slice(10)}`
+}
 
 /**
  * Alta de la suscripción propia de ParkLink: primero la cuenta, después la tarjeta
@@ -30,21 +37,25 @@ export function Suscripcion({ onListo, onCancelar }: { onListo: () => void; onCa
   const [paso, setPaso] = useState<Paso>('cuenta')
   const [intento, setIntento] = useState(false)
 
-  const [nombre, setNombre] = useState('')
-  const [correo, setCorreo] = useState('')
-  const [telefono, setTelefono] = useState('')
+  // Si ya hay cuenta, se precarga para no volver a escribirla.
+  const [nombre, setNombre] = useState(s.cuenta?.nombre ?? '')
+  const [cedula, setCedula] = useState(s.cuenta?.cedula ?? '')
+  const [correo, setCorreo] = useState(s.cuenta?.correo ?? '')
+  const [telefono, setTelefono] = useState(s.cuenta?.telefono ?? '')
   const [clave, setClave] = useState('')
 
-  const [titular, setTitular] = useState('')
+  const [titular, setTitular] = useState(s.pago?.titular ?? '')
   const [numero, setNumero] = useState('')
-  const [vence, setVence] = useState('')
+  const [vence, setVence] = useState(s.pago?.vence ?? '')
   const [cvv, setCvv] = useState('')
 
+  const yaHabiaCuenta = !!s.cuenta
   const errCuenta = {
     nombre: nombre.trim().length < 3 ? 'Escribe tu nombre y apellido.' : '',
+    cedula: soloDigitos(cedula).length !== 11 ? 'La cédula lleva 11 dígitos.' : '',
     correo: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo) ? 'Escribe un correo válido.' : '',
     telefono: soloDigitos(telefono).length !== 10 ? 'El teléfono lleva 10 dígitos.' : '',
-    clave: clave.length < 8 ? 'La contraseña lleva 8 caracteres o más.' : '',
+    clave: yaHabiaCuenta ? '' : clave.length < 8 ? 'La contraseña lleva 8 caracteres o más.' : '',
   }
   const errTarjeta = {
     titular: titular.trim().length < 3 ? 'Escribe el nombre como aparece en la tarjeta.' : '',
@@ -61,11 +72,13 @@ export function Suscripcion({ onListo, onCancelar }: { onListo: () => void; onCa
     setIntento(true)
     if (!valido) return
     if (paso === 'cuenta') {
+      s.setCuenta({ nombre: nombre.trim(), cedula, correo: correo.trim(), telefono })
       setPaso('tarjeta')
       setIntento(false)
       return
     }
-    s.setMembership({ kind: 'subscription', nombre: nombre.trim(), correo: correo.trim(), last4: soloDigitos(numero).slice(-4) })
+    s.setPago({ titular: titular.trim(), last4: soloDigitos(numero).slice(-4), vence })
+    s.setMembership({ kind: 'subscription' })
     onListo()
   }
 
@@ -93,15 +106,20 @@ export function Suscripcion({ onListo, onCancelar }: { onListo: () => void; onCa
                 <Campo id="s-nombre" label="Nombre y apellido" error={err('nombre')}>
                   <input id="s-nombre" autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Como aparece en tu cédula" className={input(!!err('nombre'))} aria-invalid={!!err('nombre')} />
                 </Campo>
+                <Campo id="s-cedula" label="Cédula" error={err('cedula')}>
+                  <input id="s-cedula" inputMode="numeric" autoComplete="off" value={cedula} onChange={(e) => setCedula(formatoCedula(e.target.value))} placeholder="000-0000000-0" className={`${input(!!err('cedula'))} tabular-nums`} aria-invalid={!!err('cedula')} />
+                </Campo>
                 <Campo id="s-correo" label="Correo" error={err('correo')}>
                   <input id="s-correo" type="email" inputMode="email" autoComplete="off" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="tucorreo@ejemplo.com" className={input(!!err('correo'))} aria-invalid={!!err('correo')} />
                 </Campo>
                 <Campo id="s-tel" label="Teléfono" error={err('telefono')}>
                   <input id="s-tel" inputMode="numeric" autoComplete="off" value={telefono} onChange={(e) => setTelefono(formatoTelefono(e.target.value))} placeholder="809 000 0000" className={`${input(!!err('telefono'))} tabular-nums`} aria-invalid={!!err('telefono')} />
                 </Campo>
-                <Campo id="s-clave" label="Contraseña" error={err('clave')}>
-                  <input id="s-clave" type="password" autoComplete="off" value={clave} onChange={(e) => setClave(e.target.value)} placeholder="8 caracteres o más" className={input(!!err('clave'))} aria-invalid={!!err('clave')} />
-                </Campo>
+                {!yaHabiaCuenta && (
+                  <Campo id="s-clave" label="Contraseña" error={err('clave')}>
+                    <input id="s-clave" type="password" autoComplete="off" value={clave} onChange={(e) => setClave(e.target.value)} placeholder="8 caracteres o más" className={input(!!err('clave'))} aria-invalid={!!err('clave')} />
+                  </Campo>
+                )}
               </div>
               <p className="mt-3 rounded-r-control border-l-[3px] border-brand-dark bg-soft px-3 py-2 text-[11px] text-brand-deep">
                 Cuenta simulada. Es un mockup: no escribas datos reales, no se crea ninguna cuenta y nada se guarda.

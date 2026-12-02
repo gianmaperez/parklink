@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { IconMap, IconQr, IconStar } from '../components/Icons'
+import { IconMap, IconQr, IconStar, IconUser } from '../components/Icons'
 import type { Zone } from '../data/towers'
 import { StoreProvider } from './store'
 import { LocationGate } from './LocationGate'
@@ -13,6 +13,7 @@ import { Confirm } from './screens/Confirm'
 import { DirectEntry } from './screens/DirectEntry'
 import { MembershipScreen } from './screens/Membership'
 import { Bookings } from './screens/Bookings'
+import { Perfil } from './screens/Perfil'
 
 interface PhoneFrameProps {
   initialTowerId?: string
@@ -54,7 +55,11 @@ function AppScreens({ initialTowerId, variant }: { initialTowerId?: string; vari
   // Pantallas que usan toda el área sin scroll (el mapa).
   const fullBleed = preguntarUbicacion || screen.name === 'home' || screen.name === 'route' || screen.name === 'navigate'
   const showTabs = screen.name !== 'direct' && screen.name !== 'navigate' && !preguntarUbicacion
-  const tab = screen.name === 'membership' ? 'membership' : screen.name === 'bookings' ? 'bookings' : 'home'
+  const tab =
+    screen.name === 'membership' ? 'membership'
+    : screen.name === 'bookings' ? 'bookings'
+    : screen.name === 'perfil' ? 'perfil'
+    : 'home'
   const full = variant === 'full'
 
   const body = (
@@ -90,21 +95,25 @@ function AppScreens({ initialTowerId, variant }: { initialTowerId?: string; vari
               {screen.name === 'direct' && <DirectEntry towerId={screen.towerId} nav={nav} />}
               {screen.name === 'membership' && <MembershipScreen nav={nav} />}
               {screen.name === 'bookings' && <Bookings nav={nav} />}
+              {screen.name === 'perfil' && <Perfil nav={nav} />}
             </>
           )}
         </div>
       </div>
 
       {showTabs && (
-        <nav aria-label="Navegación de la app" className={`grid shrink-0 grid-cols-3 border-t border-line bg-white px-4 ${full ? 'pl-tabs-full pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pb-4'}`}>
+        <nav aria-label="Navegación de la app" className={`grid shrink-0 grid-cols-4 border-t border-line bg-white px-2 ${full ? 'pl-tabs-full pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pb-4'}`}>
           <TabButton active={tab === 'home'} label="Mapa" onClick={nav.home}>
             <IconMap className="h-5 w-5" />
           </TabButton>
-          <TabButton active={tab === 'bookings'} label="Mis reservas" onClick={() => nav.tab('bookings')}>
+          <TabButton active={tab === 'bookings'} label="Reservas" onClick={() => nav.tab('bookings')}>
             <IconQr className="h-5 w-5" />
           </TabButton>
           <TabButton active={tab === 'membership'} label="Membresía" onClick={() => nav.tab('membership')}>
             <IconStar className="h-5 w-5" />
+          </TabButton>
+          <TabButton active={tab === 'perfil'} label="Perfil" onClick={() => nav.tab('perfil')}>
+            <IconUser className="h-5 w-5" />
           </TabButton>
         </nav>
       )}

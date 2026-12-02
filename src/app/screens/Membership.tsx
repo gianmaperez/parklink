@@ -108,9 +108,11 @@ export function MembershipScreen({ nav }: { nav: Nav }) {
               <IconCheck className="h-4 w-4" />
               Activa: {m.kind === 'bank' ? m.bank : 'Suscripción ParkLink'} (simulado)
             </p>
-            {m.kind === 'subscription' && (
+            {m.kind === 'subscription' && state.cuenta && (
               <p className="mt-1 pl-6 text-xs text-ok">
-                Cuenta de {m.nombre}, {m.correo}. Cobro mensual a la tarjeta terminada en {m.last4}.
+                Cuenta de {state.cuenta.nombre}
+                {state.pago ? `. Cobro mensual a la tarjeta terminada en ${state.pago.last4}` : ''}. Puedes cambiar tus
+                datos en la pestaña Perfil.
               </p>
             )}
           </div>

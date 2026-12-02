@@ -103,7 +103,10 @@ Pantallas mínimas, con navegación real entre ellas:
 5. **Entrada directa:** pantalla estilo kiosco de la torre, con opciones de pago en efectivo o tarjeta. Solo se habilita si hay disponibilidad.
 6. **Membresía:** dos opciones, "Con tu banco" y "Suscripción ParkLink". Precios de ejemplo, los mismos del modelo financiero (ver punto 8). Con membresía activa, la reserva no se cobra aparte: la pantalla de reserva muestra "Sin cargo" y no pide tarjeta.
    - **Con tu banco:** basta vincular. La cuenta y el medio de pago ya existen del lado del banco.
-   - **Suscripción ParkLink** (`src/app/screens/Suscripcion.tsx`): dos pasos antes de activarla. Primero crear cuenta (nombre, correo, teléfono y contraseña), después la tarjeta con la que se cobra la mensualidad. Los dos formularios son falsos y lo dicen en pantalla. La membresía guarda nombre, correo y los últimos cuatro dígitos, que se muestran en el estado activo.
+   - **Suscripción ParkLink** (`src/app/screens/Suscripcion.tsx`): dos pasos antes de activarla. Primero crear cuenta (nombre, cédula, correo, teléfono y contraseña), después la tarjeta con la que se cobra la mensualidad. Los dos formularios son falsos y lo dicen en pantalla.
+7. **Perfil** (`src/app/screens/Perfil.tsx`): cuarta pestaña. Muestra la cuenta, el medio de pago y el estado de la membresía, y deja cambiar cada uno. Sin cuenta creada muestra un estado vacío que lleva a Membresía.
+
+**Cuenta y pago (dic 2026).** Viven en el store aparte de la membresía (`cuenta` y `pago` en `src/app/store.tsx`, tipos `Cuenta` y `MedioPago`). Se puede tener cuenta sin suscripción, y cancelar la membresía no borra la cuenta. La cédula se valida por longitud (11 dígitos) y se formatea 000-0000000-0 con `formatoCedula`; no se comprueba el dígito verificador, porque es un mockup y rechazaría los datos de prueba.
 
 Pantallas opcionales si queda tiempo: historial de recibos y perfil.
 
